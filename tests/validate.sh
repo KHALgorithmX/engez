@@ -187,11 +187,98 @@ else:
     if svg_root.attrib.get("viewBox") != "0 0 256 256":
         fail(f"assets/logo.svg: expected 1:1 viewBox='0 0 256 256', got {svg_root.attrib.get('viewBox')!r}")
 
+# Task 3: POSIX installer (idempotent + isolated HOME), LICENSE, and README.md validation
+import subprocess
+import tempfile
+
+installer = root / "scripts/install.sh"
+if not installer.is_file():
+    fail("missing required file: scripts/install.sh")
+else:
+    if not (installer.stat().st_mode & 0o111):
+        fail("scripts/install.sh: must be executable (chmod +x)")
+    # Test 1: Full install + second idempotent run in isolated HOME
+    with tempfile.TemporaryDirectory() as tmp_home:
+        th = pathlib.Path(tmp_home)
+        for run_idx in (1, 2):
+            res = subprocess.run(
+                ["bash", str(installer)],
+                env={"HOME": tmp_home, "PATH": "/usr/bin:/bin"},
+                capture_output=True,
+                text=True,
+            )
+            if res.returncode != 0:
+                fail(f"scripts/install.sh run {run_idx} failed (rc={res.returncode}): {res.stderr}")
+        for expected_rel in [
+            ".gemini/config/plugins/engez/plugin.json",
+            ".gemini/config/plugins/engez/agents/engez.md",
+            ".gemini/config/plugins/engez/skills/engez/SKILL.md",
+            ".gemini/config/plugins/engez/assets/logo.svg",
+            ".claude/agents/engez.md",
+            ".claude/skills/engez/SKILL.md",
+        ]:
+            if not (th / expected_rel).is_file():
+                fail(f"scripts/install.sh: missing installed file in $HOME/{expected_rel}")
+
+    # Test 2: --claude flag installs only Claude Code files without touching ~/.gemini
+    with tempfile.TemporaryDirectory() as tmp_claude:
+        tc = pathlib.Path(tmp_claude)
+        res = subprocess.run(
+            ["bash", str(installer), "--claude"],
+            env={"HOME": tmp_claude, "PATH": "/usr/bin:/bin"},
+            capture_output=True,
+            text=True,
+        )
+        if res.returncode != 0:
+            fail(f"scripts/install.sh --claude failed: {res.stderr}")
+        if (tc / ".gemini").exists():
+            fail("scripts/install.sh --claude should not touch ~/.gemini")
+        if not (tc / ".claude/agents/engez.md").is_file() or not (tc / ".claude/skills/engez/SKILL.md").is_file():
+            fail("scripts/install.sh --claude missing ~/.claude/agents/engez.md or ~/.claude/skills/engez/SKILL.md")
+
+    # Test 3: --antigravity flag installs only Antigravity plugin without touching ~/.claude
+    with tempfile.TemporaryDirectory() as tmp_agy:
+        ta = pathlib.Path(tmp_agy)
+        res = subprocess.run(
+            ["bash", str(installer), "--antigravity"],
+            env={"HOME": tmp_agy, "PATH": "/usr/bin:/bin"},
+            capture_output=True,
+            text=True,
+        )
+        if res.returncode != 0:
+            fail(f"scripts/install.sh --antigravity failed: {res.stderr}")
+        if (ta / ".claude").exists():
+            fail("scripts/install.sh --antigravity should not touch ~/.claude")
+        if not (ta / ".gemini/config/plugins/engez/plugin.json").is_file():
+            fail("scripts/install.sh --antigravity missing ~/.gemini/config/plugins/engez/plugin.json")
+
+lic = root / "LICENSE"
+if not lic.is_file():
+    fail("missing required file: LICENSE")
+elif "MIT License" not in lic.read_text(encoding="utf-8"):
+    fail("LICENSE: must be MIT License")
+
+readme = root / "README.md"
+if not readme.is_file():
+    fail("missing required file: README.md")
+else:
+    rt = readme.read_text(encoding="utf-8")
+    for token in [
+        "https://github.com/KHALgorithmX/engez",
+        "npx skills add KHALgorithmX/engez",
+        "agy --agent engez",
+        "claude --agent engez",
+        "/engez",
+        "انجز",
+    ]:
+        if token not in rt:
+            fail(f"README.md: missing required reference {token!r}")
+
 if errors:
     print("VALIDATION FAILED:", file=sys.stderr)
     for e in errors:
         print(f"  - {e}", file=sys.stderr)
     sys.exit(1)
 
-print("All Task 1-2 checks passed")
+print("All validation and installer checks passed")
 PY
