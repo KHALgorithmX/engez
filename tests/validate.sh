@@ -48,10 +48,25 @@ required_sections = [
     "### Phase 3 - VERIFY",
     "### Phase 4 - REPORT",
     "## Hard Rules",
-    "## Code Quality Bar",
+    "## Code Quality & Performance Bar",
+    "## Rationalization Red Flags",
     "## Definition of \"DONE\"",
     "## Tone Escalation Table",
     "## What ENGEZ Is NOT",
+]
+
+required_v11_tokens = [
+    "1%",
+    "npx skills find",
+    "npx skills add",
+    "-g -y",
+    "1,000",
+    "100",
+    "firecrawl",
+    "search_web",
+    "N+1",
+    "AbortSignal",
+    "BEFORE -> AFTER",
 ]
 
 prompt_files = {
@@ -69,10 +84,19 @@ for kind, p in prompt_files.items():
     for sec in required_sections:
         if sec not in body:
             fail(f"{p.relative_to(root)}: missing section {sec!r}")
+    for tok in required_v11_tokens:
+        if tok not in body:
+            fail(f"{p.relative_to(root)}: missing v1.1 capability token {tok!r}")
     if kind == "skill":
         if fm.get("name") != "engez":
             fail(f"skills/engez/SKILL.md: expected name='engez', got {fm.get('name')!r}")
         desc = str(fm.get("description", ""))
+        if not desc.startswith("Use when"):
+            fail("skills/engez/SKILL.md: SDO description must start with 'Use when'")
+        if len(desc) >= 500:
+            fail(f"skills/engez/SKILL.md: SDO description must be < 500 chars, got {len(desc)}")
+        if any(spoiler in desc for spoiler in ("Phase 1", "RECON", "STRIKE", "VERIFY")):
+            fail("skills/engez/SKILL.md: SDO description must not summarize workflow phases")
         if "engez" not in desc.lower() or "انجز" not in desc:
             fail("skills/engez/SKILL.md: description must include 'engez' and 'انجز' triggers")
         if "Usage: /engez" not in body:
