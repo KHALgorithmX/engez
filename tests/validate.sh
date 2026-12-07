@@ -122,11 +122,76 @@ for f in root.rglob("*"):
     if re.search(r"github\.com/KHALgorithm/", content, re.I):
         fail(f"{rel}: contains 'github.com/KHALgorithm/' instead of 'github.com/KHALgorithmX/'")
 
+# Task 2: Plugin manifests & 1:1 SVG logo validation
+import json
+import xml.etree.ElementTree as ET
+
+agy_manifest_path = root / ".antigravity-plugin/plugin.json"
+if not agy_manifest_path.is_file():
+    fail("missing required file: .antigravity-plugin/plugin.json")
+else:
+    agy = json.loads(agy_manifest_path.read_text(encoding="utf-8"))
+    allowed_agy_keys = {
+        "$schema", "name", "displayName", "description", "version",
+        "disabled", "logo", "suggestedPrompts", "skills", "author",
+        "homepage", "repository", "license", "keywords",
+    }
+    extra = set(agy.keys()) - allowed_agy_keys
+    if extra:
+        fail(f".antigravity-plugin/plugin.json: disallowed schema keys: {sorted(extra)}")
+    if agy.get("name") != "engez" or agy.get("displayName") != "Engez":
+        fail(f".antigravity-plugin/plugin.json: invalid name/displayName: {agy.get('name')!r}/{agy.get('displayName')!r}")
+    if agy.get("repository") != "https://github.com/KHALgorithmX/engez":
+        fail(f".antigravity-plugin/plugin.json: invalid repository: {agy.get('repository')!r}")
+    prompts = agy.get("suggestedPrompts", [])
+    if not isinstance(prompts, list) or len(prompts) != 3 or not all(isinstance(x, str) and x.strip() for x in prompts):
+        fail(".antigravity-plugin/plugin.json: suggestedPrompts must be 3 non-empty strings")
+    if agy.get("logo") != "assets/logo.svg" or not (root / agy["logo"]).is_file():
+        fail(".antigravity-plugin/plugin.json: logo must point to existing assets/logo.svg")
+
+claude_manifest_path = root / ".claude-plugin/plugin.json"
+if not claude_manifest_path.is_file():
+    fail("missing required file: .claude-plugin/plugin.json")
+else:
+    cp = json.loads(claude_manifest_path.read_text(encoding="utf-8"))
+    if cp.get("name") != "engez" or cp.get("version") != "1.0.0":
+        fail(".claude-plugin/plugin.json: must define name='engez' and version='1.0.0'")
+    if "hooks" in cp:
+        fail(".claude-plugin/plugin.json: must NOT include 'hooks' field")
+    if cp.get("agents") != ["./.claude-plugin/agents/engez.md"]:
+        fail(f".claude-plugin/plugin.json: agents must be explicit array ['./.claude-plugin/agents/engez.md'], got {cp.get('agents')!r}")
+    for ap in cp.get("agents", []):
+        if not (root / ap).is_file() or not ap.endswith(".md"):
+            fail(f".claude-plugin/plugin.json: agent path does not resolve to .md file: {ap!r}")
+    if cp.get("skills") != ["./skills/"]:
+        fail(f".claude-plugin/plugin.json: skills must be ['./skills/'], got {cp.get('skills')!r}")
+
+for mf_rel in [".claude-plugin/marketplace.json", "gemini-extension.json"]:
+    mp = root / mf_rel
+    if not mp.is_file():
+        fail(f"missing required file: {mf_rel}")
+    else:
+        data = json.loads(mp.read_text(encoding="utf-8"))
+        if data.get("name") != "engez":
+            fail(f"{mf_rel}: expected name='engez', got {data.get('name')!r}")
+        if "KHALgorithmX/engez" not in mp.read_text(encoding="utf-8"):
+            fail(f"{mf_rel}: must reference KHALgorithmX/engez")
+
+logo_path = root / "assets/logo.svg"
+if not logo_path.is_file():
+    fail("missing required file: assets/logo.svg")
+else:
+    svg_root = ET.fromstring(logo_path.read_text(encoding="utf-8"))
+    if not svg_root.tag.endswith("svg"):
+        fail("assets/logo.svg: root element is not <svg>")
+    if svg_root.attrib.get("viewBox") != "0 0 256 256":
+        fail(f"assets/logo.svg: expected 1:1 viewBox='0 0 256 256', got {svg_root.attrib.get('viewBox')!r}")
+
 if errors:
     print("VALIDATION FAILED:", file=sys.stderr)
     for e in errors:
         print(f"  - {e}", file=sys.stderr)
     sys.exit(1)
 
-print("All Task 1 checks passed")
+print("All Task 1-2 checks passed")
 PY

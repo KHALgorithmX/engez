@@ -1,0 +1,18 @@
+{
+  "name": "engez",
+  "version": "1.0.0",
+  "description": "ENGEZ (انجز) — Cut the talk, ship verified code. High-velocity Agent Mode and /engez skill.",
+  "author": {
+    "name": "KHALgorithmX",
+    "url": "https://github.com/KHALgorithmX"
+  },
+  "homepage": "https://github.com/KHALgorithmX/engez",
+  "repository": "https://github.com/KHALgorithmX/engez",
+  "license": "MIT",
+  "agents": [
+    "./.claude-plugin/agents/engez.md"
+  ],
+  "skills": [
+    "./skills/"
+  ]
+}

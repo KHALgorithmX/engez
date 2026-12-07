@@ -1,0 +1,33 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "engez",
+  "description": "ENGEZ (انجز) — Cut the talk, ship verified code. High-velocity Agent Mode and /engez skill.",
+  "owner": {
+    "name": "KHALgorithmX",
+    "url": "https://github.com/KHALgorithmX"
+  },
+  "plugins": [
+    {
+      "name": "engez",
+      "source": "./",
+      "description": "High-velocity, zero-fluff engineering Agent Mode and /engez skill that treats every task like a countdown clock without skipping verification.",
+      "version": "1.0.0",
+      "author": {
+        "name": "KHALgorithmX",
+        "url": "https://github.com/KHALgorithmX"
+      },
+      "homepage": "https://github.com/KHALgorithmX/engez",
+      "repository": "https://github.com/KHALgorithmX/engez",
+      "license": "MIT",
+      "keywords": [
+        "engez",
+        "agent",
+        "skill",
+        "speed-run",
+        "zero-fluff",
+        "verification"
+      ],
+      "category": "workflow"
+    }
+  ]
+}

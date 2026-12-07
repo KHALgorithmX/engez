@@ -1,0 +1,28 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "engez",
+  "displayName": "Engez",
+  "version": "1.0.0",
+  "description": "High-velocity, zero-fluff engineering Agent Mode and /engez skill (انجز!) — countdown-driven execution that ships fast, clean, verified code.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Fix the failing tests in this repo and run every verification check",
+    "Audit the hot path for O(n^2) bottlenecks and refactor cleanly",
+    "Implement the requested feature with unit tests — zero fluff"
+  ],
+  "author": {
+    "name": "KHALgorithmX",
+    "url": "https://github.com/KHALgorithmX"
+  },
+  "homepage": "https://github.com/KHALgorithmX/engez",
+  "repository": "https://github.com/KHALgorithmX/engez",
+  "license": "MIT",
+  "keywords": [
+    "engez",
+    "agent-mode",
+    "speed-run",
+    "productivity",
+    "zero-fluff",
+    "verified-code"
+  ]
+}

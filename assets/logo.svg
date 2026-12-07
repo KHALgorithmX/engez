@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="28" y1="28" x2="228" y2="228" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#18181B"/>
+      <stop offset="100%" stop-color="#09090B"/>
+    </linearGradient>
+    <linearGradient id="bolt" x1="96" y1="68" x2="164" y2="196" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE047"/>
+      <stop offset="55%" stop-color="#F97316"/>
+      <stop offset="100%" stop-color="#EF4444"/>
+    </linearGradient>
+  </defs>
+  <!-- ~10% transparent margin baked around 200x200 badge -->
+  <rect x="28" y="28" width="200" height="200" rx="48" fill="url(#bg)" stroke="#F97316" stroke-width="6"/>
+  <!-- Stopwatch crown & side pusher -->
+  <rect x="114" y="46" width="28" height="10" rx="5" fill="#FDBA74"/>
+  <circle cx="176" cy="76" r="6" fill="#EF4444"/>
+  <!-- High-contrast countdown ring -->
+  <circle cx="128" cy="134" r="68" stroke="#27272A" stroke-width="10"/>
+  <path d="M128 66 A68 68 0 1 1 65 108" stroke="url(#bolt)" stroke-width="10" stroke-linecap="round"/>
+  <!-- Center lightning strike -->
+  <path d="M138 84 L98 138 H128 L118 184 L158 130 H128 L138 84 Z" fill="url(#bolt)"/>
+</svg>
