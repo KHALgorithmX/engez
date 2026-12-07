@@ -44,7 +44,12 @@ else
         shift
         ;;
       --copilot)
-        [ $# -ge 2 ] || { echo "ERROR: --copilot requires a workspace path" >&2; exit 2; }
+        case "${2:-}" in
+          ""|-*)
+            echo "ERROR: --copilot requires a valid non-empty workspace directory path" >&2
+            exit 2
+            ;;
+        esac
         COPILOT_WORKSPACE="$2"
         shift 2
         ;;

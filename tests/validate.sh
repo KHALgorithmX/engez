@@ -98,6 +98,8 @@ for kind, p in prompt_files.items():
     elif kind == "claude_agent":
         if set(fm.keys()) != {"name", "description"} or fm.get("name") != "engez":
             fail(f".claude-plugin/agents/engez.md: expected exact keys {{'name','description'}} with name='engez', got {fm!r}")
+        if "engez:engez" not in str(fm.get("description", "")):
+            fail(".claude-plugin/agents/engez.md: description must document plugin-namespaced 'engez:engez' usage")
         if "Usage: /engez" in body or "## Empty or Greeting-Only Messages" not in body:
             fail(".claude-plugin/agents/engez.md: invalid Agent Mode greeting section")
     elif kind == "copilot_agent":
@@ -119,8 +121,8 @@ for f in root.rglob("*"):
         continue
     if re.search(r"blitzer", content, re.I):
         fail(f"{rel}: contains leftover 'blitzer' reference")
-    if re.search(r"github\.com/KHALgorithm/", content, re.I):
-        fail(f"{rel}: contains 'github.com/KHALgorithm/' instead of 'github.com/KHALgorithmX/'")
+    if re.search(r"\bKHALgorithm\b(?!X)", content, re.I):
+        fail(f"{rel}: contains bare 'KHALgorithm' instead of 'KHALgorithmX'")
 
 # Task 2: Plugin manifests & 1:1 SVG logo validation
 import json
@@ -209,16 +211,48 @@ else:
             )
             if res.returncode != 0:
                 fail(f"scripts/install.sh run {run_idx} failed (rc={res.returncode}): {res.stderr}")
-        for expected_rel in [
-            ".gemini/config/plugins/engez/plugin.json",
-            ".gemini/config/plugins/engez/agents/engez.md",
-            ".gemini/config/plugins/engez/skills/engez/SKILL.md",
-            ".gemini/config/plugins/engez/assets/logo.svg",
-            ".claude/agents/engez.md",
-            ".claude/skills/engez/SKILL.md",
-        ]:
-            if not (th / expected_rel).is_file():
+        expected_pairs = [
+            (".gemini/config/plugins/engez/plugin.json", ".antigravity-plugin/plugin.json"),
+            (".gemini/config/plugins/engez/agents/engez.md", "agents/engez.md"),
+            (".gemini/config/plugins/engez/skills/engez/SKILL.md", "skills/engez/SKILL.md"),
+            (".gemini/config/plugins/engez/assets/logo.svg", "assets/logo.svg"),
+            (".claude/agents/engez.md", ".claude-plugin/agents/engez.md"),
+            (".claude/skills/engez/SKILL.md", "skills/engez/SKILL.md"),
+        ]
+        for expected_rel, src_rel in expected_pairs:
+            dest_file = th / expected_rel
+            if not dest_file.is_file():
                 fail(f"scripts/install.sh: missing installed file in $HOME/{expected_rel}")
+            elif dest_file.read_bytes() != (root / src_rel).read_bytes():
+                fail(f"scripts/install.sh: $HOME/{expected_rel} content does not match {src_rel}")
+
+    # Test 4: --copilot valid workspace + invalid empty/flag arguments
+    with tempfile.TemporaryDirectory() as tmp_ws:
+        tw = pathlib.Path(tmp_ws)
+        res_ok = subprocess.run(
+            ["bash", str(installer), "--copilot", str(tw)],
+            env={"HOME": tmp_ws, "PATH": "/usr/bin:/bin"},
+            capture_output=True,
+            text=True,
+        )
+        copilot_dest = tw / ".github/agents/engez.agent.md"
+        if res_ok.returncode != 0 or not copilot_dest.is_file():
+            fail(f"scripts/install.sh --copilot <dir> failed: {res_ok.stderr}")
+        elif copilot_dest.read_bytes() != (root / ".github/agents/engez.agent.md").read_bytes():
+            fail("scripts/install.sh --copilot content mismatch")
+
+        for bad_args in (["--copilot"], ["--copilot", ""], ["--copilot", "--claude"], ["--copilot", "-p"], ["--unknown-flag"]):
+            res_bad = subprocess.run(
+                ["bash", str(installer), *bad_args],
+                cwd=tmp_ws,
+                env={"HOME": tmp_ws, "PATH": "/usr/bin:/bin"},
+                capture_output=True,
+                text=True,
+            )
+            if res_bad.returncode == 0:
+                fail(f"scripts/install.sh {' '.join(bad_args)!r} unexpectedly succeeded with rc=0")
+        if (tw / "--claude").exists():
+            fail("scripts/install.sh --copilot --claude created stray './--claude' directory")
 
     # Test 2: --claude flag installs only Claude Code files without touching ~/.gemini
     with tempfile.TemporaryDirectory() as tmp_claude:
@@ -267,6 +301,8 @@ else:
         "https://github.com/KHALgorithmX/engez",
         "npx skills add KHALgorithmX/engez",
         "agy --agent engez",
+        "claude --agent engez:engez",
+        "/engez:engez",
         "claude --agent engez",
         "/engez",
         "انجز",

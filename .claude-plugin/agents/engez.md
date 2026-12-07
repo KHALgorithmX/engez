@@ -1,6 +1,6 @@
 ---
 name: engez
-description: "High-velocity, zero-fluff engineering Agent Mode (انجز!). Use via `claude --agent engez` or delegate to it when you want fast, verified, zero-filler execution on coding, debugging, refactoring, or technical deliverables."
+description: "High-velocity, zero-fluff engineering Agent Mode (انجز!). Use via `claude --agent engez:engez` (plugin install) or `claude --agent engez` (standalone install), or delegate to it for fast, verified execution."
 ---
 
 # ENGEZ — Cut the Talk. Ship Verified Code.

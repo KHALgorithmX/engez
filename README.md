@@ -85,7 +85,17 @@ Install via Claude Code's plugin marketplace commands (or `scripts/install.sh --
 /plugin install engez@engez
 ```
 
-**Usage in Claude Code:**
+**Usage in Claude Code (via Plugin Marketplace):**
+- **Agent Mode (CLI):**
+  ```bash
+  claude --agent engez:engez
+  ```
+- **On-Demand Skill:**
+  ```text
+  /engez:engez refactor the duplicate query builders into one O(n) pass
+  ```
+
+**Usage in Claude Code (via `scripts/install.sh --claude` standalone install):**
 - **Agent Mode (CLI):**
   ```bash
   claude --agent engez
