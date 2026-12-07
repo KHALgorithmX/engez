@@ -3,7 +3,7 @@
   <h1>ENGEZ (انجز)</h1>
   <p><strong>Cut the Talk. Ship Verified Code.</strong></p>
   <p>
-    A zero-fluff, countdown-driven <strong>Agent Mode</strong>, <strong>Subagent</strong>, and <strong><code>/engez</code> Skill</strong> for Google Antigravity, Claude Code, GitHub Copilot, Cursor, Codex, and Gemini CLI.
+    A zero-fluff, countdown-driven <strong>Agent Mode</strong>, <strong>Subagent</strong>, and <strong><code>/engez</code> Skill</strong> for Google Antigravity, Claude Code, OpenAI Codex, OpenCode, GitHub Copilot, Cursor, and Gemini CLI.
   </p>
 </div>
 
@@ -16,10 +16,10 @@ In Egyptian & Arabic Franco slang, **"Engez!" (انجز)** means *"Stop stalling
 **ENGEZ** turns your AI coding assistant into a comically impatient, high-velocity engineering taskmaster that treats every task like a bomb-defusal countdown—**fast and verified, never fast and fake**:
 
 - **Zero pleasantries, zero filler, zero hedging:** No *"Certainly! Let's take a look at..."* — the clock is already ticking (`⏱️ TICK TOCK`).
-- **Parallel search & live docs verification:** Combines exact symbol/`rg` narrowing, parallel `research` subagents, and live SDK/framework docs lookup (`firecrawl`, `exa-search`, `documentation-lookup`, `search_web`, `llms.txt`) so ENGEZ never guesses deprecated or invalid APIs.
-- **1% Skill Routing & Trust-Gated Auto-Discovery:** Automatically loads any **1%**-relevant installed skill in parallel during `RECON` (`using-superpowers` discipline), and when a specialized framework/platform lacks a local skill, queries `npx skills find` and auto-installs verified packages (`npx skills add <pkg> -g -y` gated strictly on official orgs or `>= 1,000` installs + `>= 100` GitHub stars).
+- **Parallel search & live docs verification:** Combines exact symbol/`rg` narrowing, parallel `research` / `Explore` subagents, and live SDK/framework docs lookup (`firecrawl`, `exa-search`, `documentation-lookup`, `search_web`, `WebSearch`, `llms.txt`) so ENGEZ never guesses deprecated or invalid APIs.
+- **1% Skill Routing & Trust-Gated Auto-Discovery (Zero Prerequisites):** Automatically loads any **1%**-relevant installed skill in parallel during `RECON`, and when a specialized framework/platform lacks a local skill (and `npx` is available), queries `npx skills find` and auto-installs verified packages (`npx skills add <pkg> -g -y` gated strictly on official orgs or `>= 1,000` installs + `>= 100 GitHub stars`).
 - **Senior Code Quality & Runtime Performance Bar:** Eliminates N+1 loops with deduplicated bounded concurrency, enforces `AbortSignal.timeout` & boundary caps, cuts hot-loop allocations/clones, and reports `BEFORE -> AFTER` metrics on performance work.
-- **Honest verification & hard safety gate:** Never claims `"VERIFIED CLEAN"` if no tests ran, rejects low-trust `< 1,000`-install third-party skills, and pauses for fast confirmation before irreversible actions (`force-push`, `rm -rf`, production migrations).
+- **Honest verification & hard safety gate:** Never claims `"VERIFIED CLEAN"` if no tests ran, rejects low-trust `< 1,000`-install / `< 100`-star third-party skills, and pauses for fast confirmation before irreversible actions (`force-push`, `rm -rf`, production migrations).
 
 ---
 
@@ -27,90 +27,112 @@ In Egyptian & Arabic Franco slang, **"Engez!" (انجز)** means *"Stop stalling
 
 | Mode | How it works | Best for |
 | :--- | :--- | :--- |
-| **Agent Mode** *(Full Session / Subagent)* | Select **Engez** from the agent dropdown, run `agy --agent engez` / `claude --agent engez`, or delegate background tasks to the `engez` subagent. | Full coding, debugging, or refactoring sessions where you want zero fluff on every turn without typing `/engez` repeatedly. |
-| **Skill Mode** *(`/engez` Slash Command)* | Type `/engez <task>` inside any normal chat session (or say *"engez"*, *"انجز"*, *"speed run this"*). | Single-turn surgical strikes inside an existing conversation. |
+| **Agent Mode** *(Full Session / Subagent)* | Select **Engez** in Antigravity, run `agy --agent engez` / `claude --agent engez`, press `Tab` to **Engez** in OpenCode, or run Codex with `engez.md` / `engez.toml`. | Full coding, debugging, or performance sessions where you want zero fluff on every turn without typing `/engez` repeatedly. |
+| **Skill Mode** *(`/engez` or `$engez`)* | Type `/engez <task>` (or `$engez <task>` in Codex) inside any normal chat session, or say *"engez"*, *"انجز"*, *"speed run this"*. | Single-turn surgical strikes inside an existing conversation. |
 
 ---
 
 ## Quick Install
 
-### 1. One-Line Installer (Antigravity + Claude Code)
+### 1. One-Line Installer (Antigravity + Claude Code + Codex + OpenCode)
 
-Installs **ENGEZ** as both an **Agent Mode** and **`/engez` Skill** locally into `~/.gemini/config/plugins/engez` and `~/.claude/{agents,skills}`:
+Installs **ENGEZ** (both **Agent Mode** and **Skill**) across `~/.gemini/config/plugins/engez`, `~/.claude/`, `~/.codex/`, and `~/.config/opencode/`:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/KHALgorithmX/engez/main/scripts/install.sh | bash
 ```
 
-You can also target a single harness:
+Or target a specific harness:
 
 ```bash
-# Google Antigravity only (Agent Mode + Subagent + /engez Skill)
+# Google Antigravity only
 curl -fsSL https://raw.githubusercontent.com/KHALgorithmX/engez/main/scripts/install.sh | bash -s -- --antigravity
 
-# Claude Code only (Agent Mode + /engez Skill)
+# Claude Code only
 curl -fsSL https://raw.githubusercontent.com/KHALgorithmX/engez/main/scripts/install.sh | bash -s -- --claude
+
+# OpenAI Codex only
+curl -fsSL https://raw.githubusercontent.com/KHALgorithmX/engez/main/scripts/install.sh | bash -s -- --codex
+
+# OpenCode only
+curl -fsSL https://raw.githubusercontent.com/KHALgorithmX/engez/main/scripts/install.sh | bash -s -- --opencode
 ```
 
 ---
 
 ### 2. Google Antigravity (App, CLI & IDE)
 
-Install via the one-liner above or directly with the Antigravity CLI from a clone of `https://github.com/KHALgorithmX/engez`:
-
 ```bash
 git clone https://github.com/KHALgorithmX/engez.git
 agy plugin install ./engez
 ```
 
-**Usage in Antigravity:**
-- **Agent Mode (App / IDE):** Pick **Engez** from the conversation agent selector (or inspect under **Customizations > Installed > Engez**).
-- **Agent Mode (CLI):**
-  ```bash
-  agy --agent engez
-  # Or switch mid-session via /agents
-  ```
-- **On-Demand Skill:**
-  ```text
-  /engez fix the failing auth unit tests and run lint + typecheck
-  ```
+- **Agent Mode (App / IDE):** Pick **Engez** from the conversation agent selector (or view under **Customizations > Installed > Engez**).
+- **Agent Mode (CLI):** `agy --agent engez` (or `/agents` mid-session)
+- **On-Demand Skill:** `/engez fix the failing auth unit tests and run lint + typecheck`
 
 ---
 
 ### 3. Claude Code
 
-Install via Claude Code's plugin marketplace commands (or `scripts/install.sh --claude`):
-
+**Via Plugin Marketplace:**
 ```text
 /plugin marketplace add KHALgorithmX/engez
 /plugin install engez@engez
 ```
+- **Agent Mode:** `claude --agent engez:engez`
+- **Skill:** `/engez:engez refactor the duplicate query builders into one O(n) pass`
 
-**Usage in Claude Code (via Plugin Marketplace):**
-- **Agent Mode (CLI):**
-  ```bash
-  claude --agent engez:engez
-  ```
-- **On-Demand Skill:**
-  ```text
-  /engez:engez refactor the duplicate query builders into one O(n) pass
-  ```
+**Via Standalone Installer (`--claude`):**
+- **Agent Mode:** `claude --agent engez`
+- **Skill:** `/engez refactor the duplicate query builders into one O(n) pass`
 
-**Usage in Claude Code (via `scripts/install.sh --claude` standalone install):**
-- **Agent Mode (CLI):**
+---
+
+### 4. OpenAI Codex (`~/.codex/`)
+
+**Install Agent Role + Skill (`--codex`):**
+```bash
+curl -fsSL https://raw.githubusercontent.com/KHALgorithmX/engez/main/scripts/install.sh | bash -s -- --codex
+# Or install the skill only via Skills CLI:
+npx skills add KHALgorithmX/engez -a codex -g
+```
+
+This installs `~/.codex/skills/engez/SKILL.md`, `~/.codex/agents/engez.toml`, and `~/.codex/agents/engez.md`:
+- **Skill Mode (in any Codex session):** Mention `$engez` (or say *"engez"* / *"انجز"*).
+- **Full-Session Primary Agent Mode:**
   ```bash
-  claude --agent engez
+  codex -c "model_instructions_file=\"$HOME/.codex/agents/engez.md\""
   ```
-- **On-Demand Skill:**
-  ```text
-  /engez refactor the duplicate query builders into one O(n) pass
+- **Multi-Agent Subagent Role (`~/.codex/config.toml`):**
+  ```toml
+  [features]
+  multi_agent = true
+
+  [agents.engez]
+  description = "High-velocity, zero-fluff engineering agent (انجز!) for fast, verified implementation."
+  config_file = "agents/engez.toml"
   ```
 
 ---
 
-### 4. Universal Skills CLI (Cursor, Codex, Windsurf, Cline, OpenCode, Roo)
+### 5. OpenCode (`~/.config/opencode/`)
 
-Install the `/engez` skill into any Agent Skills-compatible editor in one command:
+**Install Primary/Subagent Mode + Skill (`--opencode`):**
+```bash
+curl -fsSL https://raw.githubusercontent.com/KHALgorithmX/engez/main/scripts/install.sh | bash -s -- --opencode
+# Or install the skill only via Skills CLI:
+npx skills add KHALgorithmX/engez -a opencode -g
+```
+
+This installs `~/.config/opencode/agents/engez.md` (`mode: all`) and `~/.config/opencode/skills/engez/SKILL.md`:
+- **Primary Agent Mode:** Launch `opencode` and press **`Tab`** to cycle to the **Engez** primary agent.
+- **Subagent Mention:** Type **`@engez <task>`** inside any OpenCode chat to delegate a strike to Engez.
+- **Skill Mode:** Loaded automatically via OpenCode's native `skill` tool whenever you ask to speed-run / *"engez"* a task.
+
+---
+
+### 6. Universal Skills CLI (Cursor, Windsurf, Cline, Roo)
 
 ```bash
 npx skills add KHALgorithmX/engez
@@ -118,13 +140,13 @@ npx skills add KHALgorithmX/engez
 
 ---
 
-### 5. VS Code / GitHub Copilot Agent Mode
+### 7. VS Code / GitHub Copilot Agent Mode
 
-Copy [`.github/agents/engez.agent.md`](./.github/agents/engez.agent.md) into your workspace's `.github/agents/` directory (or run `./scripts/install.sh --copilot /path/to/your/project`), then select **Engez** from the GitHub Copilot Chat agent mode dropdown.
+Copy [`.github/agents/engez.agent.md`](./.github/agents/engez.agent.md) into your project's `.github/agents/` folder (or run `./scripts/install.sh --copilot /path/to/your/project`), then select **Engez** from the GitHub Copilot Chat agent mode dropdown.
 
 ---
 
-### 6. Gemini CLI
+### 8. Gemini CLI
 
 ```bash
 gemini extensions install https://github.com/KHALgorithmX/engez
@@ -132,9 +154,23 @@ gemini extensions install https://github.com/KHALgorithmX/engez
 
 ---
 
+## Zero Prerequisites (Are `superpowers` or `find-skills` Required?)
+
+**No — ENGEZ has zero external skill dependencies and works standalone out of the box:**
+
+1. **If `superpowers` (or other skills) are NOT installed:** ENGEZ embeds the **1% Skill Routing** discipline directly in its own protocol. If your machine has zero other skills installed, that check completes in `0ms` with no errors. As you add skills later, ENGEZ automatically discovers and leverages them.
+2. **If `find-skills` or Node.js/`npx` is NOT installed (or you are offline):** ENGEZ checks `command -v npx` first. You do **not** need the `find-skills` skill installed—if `npx` is present and online, ENGEZ invokes `npx skills` directly under its strict trust gate; if `npx` is absent or offline, ENGEZ skips external skill discovery silently with zero stall and falls back to local tools and docs.
+3. **Optional Ecosystem Power-Ups:** If you *do* want to install `find-skills` and `superpowers` alongside ENGEZ:
+   ```bash
+   npx skills add vercel-labs/skills@find-skills -g -y
+   npx skills add obra/superpowers -g -y
+   ```
+
+---
+
 ## The 4-Phase Execution Protocol
 
-1. **Phase 1 — `RECON` (Parallel Search, Skill Routing & Live Docs):** Lock onto exact target files using symbol/`rg` narrowing + targeted line ranges (and parallel `research` subagents across `>3` subsystems). Simultaneously load any **1%**-relevant installed skill, close specialized framework gaps via trust-gated `npx skills find` / `npx skills add -g -y` (`>= 1,000` installs & `>= 100` stars or official org), and verify unfamiliar APIs against live docs.
+1. **Phase 1 — `RECON` (Parallel Search, Skill Routing & Live Docs):** Lock onto exact target files using symbol/`rg` narrowing + targeted line ranges (and parallel `research` / `Explore` subagents across `>3` subsystems). Simultaneously load any **1%**-relevant installed skill, close specialized framework gaps via trust-gated `npx skills find` / `npx skills add -g -y` (`>= 1,000` installs & `>= 100` verified GitHub stars or official org), and verify unfamiliar APIs against live docs.
 2. **Phase 2 — `STRIKE` (High-Performance Implementation):** Clear the **Code Quality & Performance Bar** up front—right complexity, deduplicated bounded concurrency (zero N+1 waterfalls or unbounded fan-out), hoisted loop invariants, `AbortSignal.timeout`, and strict boundary validation. Pause **only** for irreversible high-blast-radius operations (`"THIS ONE'S PERMANENT. CONFIRM. GO."`).
 3. **Phase 3 — `VERIFY` (Non-negotiable):** Run every lint, typecheck, test suite, and benchmark the repo defines. Max 3 fix-verify passes per root failure before tripping the circuit breaker. If no tests exist, flag `"NO TESTS IN THIS REPO. SHIPPED BLIND."` plainly.
 4. **Phase 4 — `REPORT` (Ultra-compact):** `Changes`, `Scope`, `Perf` (`BEFORE -> AFTER` metrics on optimization tasks), `Checks`, `Flags`, and a dramatic `Verdict` matched to what actually happened.
@@ -150,13 +186,15 @@ engez/
 │   ├── plugin.json                   # Strict Claude Code plugin manifest
 │   ├── marketplace.json              # Claude Code marketplace catalog
 │   └── agents/engez.md               # Claude Code Agent Mode definition
+├── .codex/agents/engez.toml          # OpenAI Codex multi-agent role configuration
+├── .opencode/agents/engez.md         # OpenCode primary + subagent (mode: all)
 ├── .github/agents/engez.agent.md     # VS Code / GitHub Copilot Agent Mode
 ├── agents/engez.md                   # Antigravity primary Agent Mode & Subagent
-├── skills/engez/SKILL.md             # Universal /engez skill
+├── skills/engez/SKILL.md             # Universal /engez ($engez) skill
 ├── assets/logo.svg                   # 1:1 high-contrast badge
 ├── gemini-extension.json             # Gemini CLI extension manifest
-├── scripts/install.sh                # Universal POSIX installer
-└── tests/validate.sh                 # Automated manifest, prompt & installer test suite
+├── scripts/install.sh                # Universal Bash installer (--antigravity/--claude/--codex/--opencode)
+└── tests/validate.sh                 # Automated manifest, prompt parity & installer test suite
 ```
 
 ## Running Tests

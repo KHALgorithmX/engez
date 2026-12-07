@@ -61,9 +61,12 @@ required_v11_tokens = [
     "npx skills add",
     "-g -y",
     "1,000",
-    "100",
+    "100 GitHub stars",
+    "gh api repos/",
+    "command -v npx",
     "firecrawl",
     "search_web",
+    "WebSearch",
     "N+1",
     "AbortSignal",
     "BEFORE -> AFTER",
@@ -74,6 +77,7 @@ prompt_files = {
     "agy_agent": root / "agents/engez.md",
     "claude_agent": root / ".claude-plugin/agents/engez.md",
     "copilot_agent": root / ".github/agents/engez.agent.md",
+    "opencode_agent": root / ".opencode/agents/engez.md",
 }
 
 for kind, p in prompt_files.items():
@@ -95,7 +99,7 @@ for kind, p in prompt_files.items():
             fail("skills/engez/SKILL.md: SDO description must start with 'Use when'")
         if len(desc) >= 500:
             fail(f"skills/engez/SKILL.md: SDO description must be < 500 chars, got {len(desc)}")
-        if any(spoiler in desc for spoiler in ("Phase 1", "RECON", "STRIKE", "VERIFY")):
+        if any(spoiler in desc for spoiler in ("Phase 1", "Phase 2", "Phase 3", "Phase 4", "RECON", "STRIKE", "VERIFY", "REPORT")):
             fail("skills/engez/SKILL.md: SDO description must not summarize workflow phases")
         if "engez" not in desc.lower() or "انجز" not in desc:
             fail("skills/engez/SKILL.md: description must include 'engez' and 'انجز' triggers")
@@ -132,6 +136,41 @@ for kind, p in prompt_files.items():
             fail(f".github/agents/engez.agent.md: expected name='Engez' and description, got {fm!r}")
         if "Usage: /engez" in body or "## Empty or Greeting-Only Messages" not in body:
             fail(".github/agents/engez.agent.md: invalid Agent Mode greeting section")
+    elif kind == "opencode_agent":
+        if fm.get("mode") != "all" or not fm.get("description"):
+            fail(f".opencode/agents/engez.md: expected mode='all' and description, got {fm!r}")
+        if "Usage: /engez" in body or "## Empty or Greeting-Only Messages" not in body:
+            fail(".opencode/agents/engez.md: invalid Agent Mode greeting section")
+
+# Verify Codex TOML agent and shared-protocol parity across all prompt targets
+import tomllib
+
+codex_toml_path = root / ".codex/agents/engez.toml"
+codex_instr = ""
+if not codex_toml_path.is_file():
+    fail("missing required file: .codex/agents/engez.toml")
+else:
+    codex_data = tomllib.loads(codex_toml_path.read_text(encoding="utf-8"))
+    if codex_data.get("sandbox_mode") != "workspace-write":
+        fail(f".codex/agents/engez.toml: expected sandbox_mode='workspace-write', got {codex_data.get('sandbox_mode')!r}")
+    codex_instr = codex_data.get("developer_instructions", "")
+    for sec in required_sections:
+        if sec not in codex_instr:
+            fail(f".codex/agents/engez.toml: missing section {sec!r}")
+    for tok in required_v11_tokens:
+        if tok not in codex_instr:
+            fail(f".codex/agents/engez.toml: missing v1.1 token {tok!r}")
+
+if all(p.is_file() for p in prompt_files.values()) and codex_toml_path.is_file():
+    def extract_protocol_tail(txt: str) -> str:
+        idx = txt.find("## Execution Protocol")
+        return txt[idx:].strip() if idx != -1 else ""
+    ref_tail = extract_protocol_tail(prompt_files["skill"].read_text(encoding="utf-8"))
+    for kind, p in prompt_files.items():
+        if extract_protocol_tail(p.read_text(encoding="utf-8")) != ref_tail:
+            fail(f"{p.relative_to(root)}: protocol body drifted from skills/engez/SKILL.md")
+    if extract_protocol_tail(codex_instr) != ref_tail:
+        fail(".codex/agents/engez.toml: developer_instructions protocol body drifted from skills/engez/SKILL.md")
 
 # Scan all repo files (excluding .git, .superpowers, and tests/validate.sh) for blitzer leaks
 for f in root.rglob("*"):
@@ -249,6 +288,11 @@ else:
             (".gemini/config/plugins/engez/assets/logo.svg", "assets/logo.svg"),
             (".claude/agents/engez.md", ".claude-plugin/agents/engez.md"),
             (".claude/skills/engez/SKILL.md", "skills/engez/SKILL.md"),
+            (".codex/skills/engez/SKILL.md", "skills/engez/SKILL.md"),
+            (".codex/agents/engez.toml", ".codex/agents/engez.toml"),
+            (".codex/agents/engez.md", ".claude-plugin/agents/engez.md"),
+            (".config/opencode/agents/engez.md", ".opencode/agents/engez.md"),
+            (".config/opencode/skills/engez/SKILL.md", "skills/engez/SKILL.md"),
         ]
         for expected_rel, src_rel in expected_pairs:
             dest_file = th / expected_rel
@@ -317,6 +361,33 @@ else:
         if not (ta / ".gemini/config/plugins/engez/plugin.json").is_file():
             fail("scripts/install.sh --antigravity missing ~/.gemini/config/plugins/engez/plugin.json")
 
+    # Test 5: --codex and --opencode isolated flags
+    with tempfile.TemporaryDirectory() as tmp_cx:
+        tcx = pathlib.Path(tmp_cx)
+        res_cx = subprocess.run(
+            ["bash", str(installer), "--codex"],
+            env={"HOME": tmp_cx, "PATH": "/usr/bin:/bin"},
+            capture_output=True,
+            text=True,
+        )
+        if res_cx.returncode != 0 or not (tcx / ".codex/agents/engez.toml").is_file() or not (tcx / ".codex/skills/engez/SKILL.md").is_file():
+            fail(f"scripts/install.sh --codex failed: {res_cx.stderr}")
+        if (tcx / ".gemini").exists() or (tcx / ".claude").exists() or (tcx / ".config/opencode").exists():
+            fail("scripts/install.sh --codex touched non-codex directories")
+
+    with tempfile.TemporaryDirectory() as tmp_oc:
+        toc = pathlib.Path(tmp_oc)
+        res_oc = subprocess.run(
+            ["bash", str(installer), "--opencode"],
+            env={"HOME": tmp_oc, "PATH": "/usr/bin:/bin"},
+            capture_output=True,
+            text=True,
+        )
+        if res_oc.returncode != 0 or not (toc / ".config/opencode/agents/engez.md").is_file() or not (toc / ".config/opencode/skills/engez/SKILL.md").is_file():
+            fail(f"scripts/install.sh --opencode failed: {res_oc.stderr}")
+        if (toc / ".gemini").exists() or (toc / ".claude").exists() or (toc / ".codex").exists():
+            fail("scripts/install.sh --opencode touched non-opencode directories")
+
 lic = root / "LICENSE"
 if not lic.is_file():
     fail("missing required file: LICENSE")
@@ -341,6 +412,11 @@ else:
         "1,000",
         "BEFORE -> AFTER",
         "1%",
+        "--codex",
+        "--opencode",
+        "~/.codex/",
+        "~/.config/opencode/",
+        "Zero Prerequisites",
     ]:
         if token not in rt:
             fail(f"README.md: missing required reference {token!r}")

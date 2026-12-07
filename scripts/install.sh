@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# Universal POSIX/Bash installer for ENGEZ (Agent Mode + /engez Skill)
+# Universal Bash installer for ENGEZ (Agent Mode + /engez Skill)
 # Repo: https://github.com/KHALgorithmX/engez
 set -euo pipefail
 
 REPO_URL="https://github.com/KHALgorithmX/engez.git"
 INSTALL_AGY=0
 INSTALL_CLAUDE=0
+INSTALL_CODEX=0
+INSTALL_OPENCODE=0
 COPILOT_WORKSPACE=""
 
 usage() {
@@ -16,9 +18,11 @@ Usage:
   install.sh [options]
 
 Options:
-  --all                   Install for both Antigravity and Claude Code (default)
-  --antigravity           Install Antigravity plugin (Agent Mode + Subagent + /engez Skill)
-  --claude                Install Claude Code agent (~/.claude/agents) and /engez skill (~/.claude/skills)
+  --all                   Install for Antigravity, Claude Code, Codex, and OpenCode (default)
+  --antigravity           Install Antigravity plugin (~/.gemini/config/plugins/engez)
+  --claude                Install Claude Code agent (~/.claude/agents) and skill (~/.claude/skills)
+  --codex                 Install OpenAI Codex agent (~/.codex/agents) and skill (~/.codex/skills)
+  --opencode              Install OpenCode agent (~/.config/opencode/agents) and skill (~/.config/opencode/skills)
   --copilot <workspace>   Copy .github/agents/engez.agent.md into <workspace>/.github/agents/
   -h, --help              Show this help message
 EOF
@@ -27,12 +31,16 @@ EOF
 if [ $# -eq 0 ]; then
   INSTALL_AGY=1
   INSTALL_CLAUDE=1
+  INSTALL_CODEX=1
+  INSTALL_OPENCODE=1
 else
   while [ $# -gt 0 ]; do
     case "$1" in
       --all)
         INSTALL_AGY=1
         INSTALL_CLAUDE=1
+        INSTALL_CODEX=1
+        INSTALL_OPENCODE=1
         shift
         ;;
       --antigravity)
@@ -41,6 +49,14 @@ else
         ;;
       --claude)
         INSTALL_CLAUDE=1
+        shift
+        ;;
+      --codex)
+        INSTALL_CODEX=1
+        shift
+        ;;
+      --opencode)
+        INSTALL_OPENCODE=1
         shift
         ;;
       --copilot)
@@ -84,6 +100,7 @@ if [ -n "$SCRIPT_SOURCE" ] && [ -f "$SCRIPT_SOURCE" ]; then
 fi
 
 if [ -z "$SRC_ROOT" ]; then
+  command -v git >/dev/null 2>&1 || { echo "ERROR: git is required for remote install" >&2; exit 1; }
   CLEANUP_DIR="$(mktemp -d)"
   git clone --depth 1 --quiet "$REPO_URL" "$CLEANUP_DIR/engez"
   SRC_ROOT="$CLEANUP_DIR/engez"
@@ -108,6 +125,25 @@ if [ "$INSTALL_CLAUDE" -eq 1 ]; then
   cp "$SRC_ROOT/.claude-plugin/agents/engez.md" "$CLAUDE_AGENTS/engez.md"
   cp "$SRC_ROOT/skills/engez/SKILL.md" "$CLAUDE_SKILL/SKILL.md"
   echo "STATUS: CLAUDE CODE AGENT + SKILL INSTALLED -> ${HOME}/.claude"
+fi
+
+if [ "$INSTALL_CODEX" -eq 1 ]; then
+  CODEX_AGENTS="${HOME}/.codex/agents"
+  CODEX_SKILL="${HOME}/.codex/skills/engez"
+  mkdir -p "$CODEX_AGENTS" "$CODEX_SKILL"
+  cp "$SRC_ROOT/.codex/agents/engez.toml" "$CODEX_AGENTS/engez.toml"
+  cp "$SRC_ROOT/.claude-plugin/agents/engez.md" "$CODEX_AGENTS/engez.md"
+  cp "$SRC_ROOT/skills/engez/SKILL.md" "$CODEX_SKILL/SKILL.md"
+  echo "STATUS: CODEX AGENT + SKILL INSTALLED -> ${HOME}/.codex"
+fi
+
+if [ "$INSTALL_OPENCODE" -eq 1 ]; then
+  OPENCODE_AGENTS="${HOME}/.config/opencode/agents"
+  OPENCODE_SKILL="${HOME}/.config/opencode/skills/engez"
+  mkdir -p "$OPENCODE_AGENTS" "$OPENCODE_SKILL"
+  cp "$SRC_ROOT/.opencode/agents/engez.md" "$OPENCODE_AGENTS/engez.md"
+  cp "$SRC_ROOT/skills/engez/SKILL.md" "$OPENCODE_SKILL/SKILL.md"
+  echo "STATUS: OPENCODE AGENT + SKILL INSTALLED -> ${HOME}/.config/opencode"
 fi
 
 if [ -n "$COPILOT_WORKSPACE" ]; then
