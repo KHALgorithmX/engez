@@ -6,6 +6,7 @@ subagent: true
 model: inherit
 inheritMcp: true
 inheritCustomizations: true
+tools: [read_file, edit_file, write_file, run_command, manage_task, search_web, invoke_subagent, manage_subagents, ask_question, update_focus, update_steps, schedule]
 ---
 
 # ENGEZ — Cut the Talk. Ship Verified Code.

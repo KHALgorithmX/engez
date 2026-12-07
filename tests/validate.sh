@@ -87,8 +87,9 @@ for kind, p in prompt_files.items():
         ]:
             if fm.get(key) != expected:
                 fail(f"agents/engez.md: expected {key}={expected!r}, got {fm.get(key)!r}")
-        if "tools" in fm:
-            fail("agents/engez.md: 'tools' must be omitted so Antigravity grants all built-in tools safely")
+        expected_tools = "[read_file, edit_file, write_file, run_command, manage_task, search_web, invoke_subagent, manage_subagents, ask_question, update_focus, update_steps, schedule]"
+        if fm.get("tools") != expected_tools:
+            fail(f"agents/engez.md: 'tools' must explicitly declare full built-in toolset {expected_tools!r}, got {fm.get('tools')!r}")
         if not fm.get("description"):
             fail("agents/engez.md: missing description")
         if "Usage: /engez" in body:
