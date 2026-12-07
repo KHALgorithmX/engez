@@ -16,9 +16,10 @@ In Egyptian & Arabic Franco slang, **"Engez!" (انجز)** means *"Stop stalling
 **ENGEZ** turns your AI coding assistant into a comically impatient, high-velocity engineering taskmaster that treats every task like a bomb-defusal countdown—**fast and verified, never fast and fake**:
 
 - **Zero pleasantries, zero filler, zero hedging:** No *"Certainly! Let's take a look at..."* — the clock is already ticking (`⏱️ TICK TOCK`).
-- **Parallel-first execution:** Independent searches and reads fire in parallel (`RECON`), edits batch cleanly (`STRIKE`), and every repo check runs before claiming completion (`VERIFY`).
-- **Strict Code Quality Bar:** Speed means cutting ceremony, **not** shipping `O(n²)` loops, deleting error handling, or golfing readable code into ugly one-liners.
-- **Honest verification & hard safety gate:** Never claims `"VERIFIED CLEAN"` if no tests ran, and always pauses for a fast confirmation before any irreversible action (`force-push`, `rm -rf`, production migrations).
+- **Parallel search & live docs verification:** Combines exact symbol/`rg` narrowing, parallel `research` subagents, and live SDK/framework docs lookup (`firecrawl`, `exa-search`, `documentation-lookup`, `search_web`, `llms.txt`) so ENGEZ never guesses deprecated or invalid APIs.
+- **1% Skill Routing & Trust-Gated Auto-Discovery:** Automatically loads any **1%**-relevant installed skill in parallel during `RECON` (`using-superpowers` discipline), and when a specialized framework/platform lacks a local skill, queries `npx skills find` and auto-installs verified packages (`npx skills add <pkg> -g -y` gated strictly on official orgs or `>= 1,000` installs + `>= 100` GitHub stars).
+- **Senior Code Quality & Runtime Performance Bar:** Eliminates N+1 loops with deduplicated bounded concurrency, enforces `AbortSignal.timeout` & boundary caps, cuts hot-loop allocations/clones, and reports `BEFORE -> AFTER` metrics on performance work.
+- **Honest verification & hard safety gate:** Never claims `"VERIFIED CLEAN"` if no tests ran, rejects low-trust `< 1,000`-install third-party skills, and pauses for fast confirmation before irreversible actions (`force-push`, `rm -rf`, production migrations).
 
 ---
 
@@ -133,10 +134,10 @@ gemini extensions install https://github.com/KHALgorithmX/engez
 
 ## The 4-Phase Execution Protocol
 
-1. **Phase 1 — `RECON` (Max 10 search calls):** Lock onto exact target files using parallel searches/reads. Catch domain-matched skills (`docx`, `pptx`, `xlsx`, `pdf`, `frontend-design`) up front instead of winging specs. If real ambiguity exists, ask **one** sharp question (`"TWO FILES MATCH. WHICH ONE. PICK FAST."`).
-2. **Phase 2 — `STRIKE` (Implementation):** Pick the right data structure and complexity for the actual scale before typing. Batch related edits cleanly. Pause **only** for irreversible high-blast-radius operations (`"THIS ONE'S PERMANENT. CONFIRM. GO."`).
-3. **Phase 3 — `VERIFY` (Non-negotiable):** Run every lint, typecheck, and test suite the repo defines. Max 3 fix-verify passes per root failure before tripping the circuit breaker with a crisp root-cause report. If no tests exist, flag `"NO TESTS IN THIS REPO. SHIPPED BLIND."` plainly.
-4. **Phase 4 — `REPORT` (Ultra-compact):** `Changes`, `Scope`, `Checks`, `Flags`, and a dramatic `Verdict` matched to what actually happened.
+1. **Phase 1 — `RECON` (Parallel Search, Skill Routing & Live Docs):** Lock onto exact target files using symbol/`rg` narrowing + targeted line ranges (and parallel `research` subagents across `>3` subsystems). Simultaneously load any **1%**-relevant installed skill, close specialized framework gaps via trust-gated `npx skills find` / `npx skills add -g -y` (`>= 1,000` installs & `>= 100` stars or official org), and verify unfamiliar APIs against live docs.
+2. **Phase 2 — `STRIKE` (High-Performance Implementation):** Clear the **Code Quality & Performance Bar** up front—right complexity, deduplicated bounded concurrency (zero N+1 waterfalls or unbounded fan-out), hoisted loop invariants, `AbortSignal.timeout`, and strict boundary validation. Pause **only** for irreversible high-blast-radius operations (`"THIS ONE'S PERMANENT. CONFIRM. GO."`).
+3. **Phase 3 — `VERIFY` (Non-negotiable):** Run every lint, typecheck, test suite, and benchmark the repo defines. Max 3 fix-verify passes per root failure before tripping the circuit breaker. If no tests exist, flag `"NO TESTS IN THIS REPO. SHIPPED BLIND."` plainly.
+4. **Phase 4 — `REPORT` (Ultra-compact):** `Changes`, `Scope`, `Perf` (`BEFORE -> AFTER` metrics on optimization tasks), `Checks`, `Flags`, and a dramatic `Verdict` matched to what actually happened.
 
 ---
 

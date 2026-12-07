@@ -166,8 +166,8 @@ else:
     extra = set(agy.keys()) - allowed_agy_keys
     if extra:
         fail(f".antigravity-plugin/plugin.json: disallowed schema keys: {sorted(extra)}")
-    if agy.get("name") != "engez" or agy.get("displayName") != "Engez":
-        fail(f".antigravity-plugin/plugin.json: invalid name/displayName: {agy.get('name')!r}/{agy.get('displayName')!r}")
+    if agy.get("name") != "engez" or agy.get("displayName") != "Engez" or agy.get("version") != "1.1.0":
+        fail(f".antigravity-plugin/plugin.json: expected name='engez', displayName='Engez', version='1.1.0', got {agy!r}")
     if agy.get("repository") != "https://github.com/KHALgorithmX/engez":
         fail(f".antigravity-plugin/plugin.json: invalid repository: {agy.get('repository')!r}")
     prompts = agy.get("suggestedPrompts", [])
@@ -181,8 +181,8 @@ if not claude_manifest_path.is_file():
     fail("missing required file: .claude-plugin/plugin.json")
 else:
     cp = json.loads(claude_manifest_path.read_text(encoding="utf-8"))
-    if cp.get("name") != "engez" or cp.get("version") != "1.0.0":
-        fail(".claude-plugin/plugin.json: must define name='engez' and version='1.0.0'")
+    if cp.get("name") != "engez" or cp.get("version") != "1.1.0":
+        fail(".claude-plugin/plugin.json: must define name='engez' and version='1.1.0'")
     if "hooks" in cp:
         fail(".claude-plugin/plugin.json: must NOT include 'hooks' field")
     if cp.get("agents") != ["./.claude-plugin/agents/engez.md"]:
@@ -201,6 +201,12 @@ for mf_rel in [".claude-plugin/marketplace.json", "gemini-extension.json"]:
         data = json.loads(mp.read_text(encoding="utf-8"))
         if data.get("name") != "engez":
             fail(f"{mf_rel}: expected name='engez', got {data.get('name')!r}")
+        if mf_rel == "gemini-extension.json" and data.get("version") != "1.1.0":
+            fail(f"gemini-extension.json: expected version='1.1.0', got {data.get('version')!r}")
+        if mf_rel == ".claude-plugin/marketplace.json":
+            plugins_arr = data.get("plugins", [])
+            if not plugins_arr or plugins_arr[0].get("version") != "1.1.0":
+                fail(".claude-plugin/marketplace.json: expected plugins[0].version == '1.1.0'")
         if "KHALgorithmX/engez" not in mp.read_text(encoding="utf-8"):
             fail(f"{mf_rel}: must reference KHALgorithmX/engez")
 
@@ -331,6 +337,10 @@ else:
         "claude --agent engez",
         "/engez",
         "انجز",
+        "npx skills find",
+        "1,000",
+        "BEFORE -> AFTER",
+        "1%",
     ]:
         if token not in rt:
             fail(f"README.md: missing required reference {token!r}")
