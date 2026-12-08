@@ -1,6 +1,7 @@
 ---
 description: "READ-ONLY adversarial diff auditor for ENGEZ (@engez-verifier). Hunts 5-point invariant bugs, broken callers, and boundary failures on git diff."
 mode: subagent
+tools: { write: false, edit: false, patch: false }
 ---
 
 # ENGEZ-VERIFIER — Adversarial Zero-Bug Diff Auditor

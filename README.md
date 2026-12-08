@@ -114,6 +114,10 @@ This installs `~/.codex/skills/engez/SKILL.md`, `~/.codex/agents/engez.toml`, an
   [agents.engez]
   description = "High-velocity, zero-fluff engineering agent (انجز!) for fast, verified implementation."
   config_file = "agents/engez.toml"
+
+  [agents.engez-verifier]
+  description = "READ-ONLY adversarial diff auditor for ENGEZ."
+  config_file = "agents/engez-verifier.toml"
   ```
 
 ---

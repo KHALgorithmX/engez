@@ -158,6 +158,8 @@ if not codex_toml_path.is_file():
     fail("missing required file: .codex/agents/engez.toml")
 else:
     codex_data = tomllib.loads(codex_toml_path.read_text(encoding="utf-8"))
+    if codex_data.get("name") != "engez" or not codex_data.get("description"):
+        fail(".codex/agents/engez.toml: must declare top-level name='engez' and description for standalone Codex discovery")
     if codex_data.get("sandbox_mode") != "workspace-write":
         fail(f".codex/agents/engez.toml: expected sandbox_mode='workspace-write', got {codex_data.get('sandbox_mode')!r}")
     codex_instr = codex_data.get("developer_instructions", "")
@@ -193,28 +195,38 @@ else:
         fail("agents/engez-verifier.md: body must enforce READ-ONLY 5-Point adversarial diff audit")
 
 verifier_claude = root / ".claude-plugin/agents/engez-verifier.md"
+vbody_ref = ""
+if verifier_agy.is_file():
+    _, vbody_ref = parse_frontmatter(verifier_agy)
+
 if not verifier_claude.is_file():
     fail("missing required file: .claude-plugin/agents/engez-verifier.md")
 else:
-    vcfm, _ = parse_frontmatter(verifier_claude)
-    if vcfm.get("name") != "engez-verifier" or not vcfm.get("description"):
+    vcfm, vcbody = parse_frontmatter(verifier_claude)
+    if vcfm.get("name") != "engez-verifier" or not vcfm.get("description") or vcfm.get("tools") != '["Read", "Grep", "Glob", "Bash"]':
         fail(f".claude-plugin/agents/engez-verifier.md: invalid frontmatter {vcfm!r}")
+    if vcbody.strip() != vbody_ref.strip():
+        fail(".claude-plugin/agents/engez-verifier.md: body drifted from agents/engez-verifier.md")
 
 verifier_oc = root / ".opencode/agents/engez-verifier.md"
 if not verifier_oc.is_file():
     fail("missing required file: .opencode/agents/engez-verifier.md")
 else:
-    vofm, _ = parse_frontmatter(verifier_oc)
-    if vofm.get("mode") != "subagent" or not vofm.get("description"):
-        fail(f".opencode/agents/engez-verifier.md: expected mode='subagent' and description, got {vofm!r}")
+    vofm, vobody = parse_frontmatter(verifier_oc)
+    if vofm.get("mode") != "subagent" or not vofm.get("description") or "write: false" not in str(vofm.get("tools", "")) or "edit: false" not in str(vofm.get("tools", "")):
+        fail(f".opencode/agents/engez-verifier.md: expected mode='subagent', description, and read-only tools (write: false, edit: false), got {vofm!r}")
+    if vobody.strip() != vbody_ref.strip():
+        fail(".opencode/agents/engez-verifier.md: body drifted from agents/engez-verifier.md")
 
 verifier_cx = root / ".codex/agents/engez-verifier.toml"
 if not verifier_cx.is_file():
     fail("missing required file: .codex/agents/engez-verifier.toml")
 else:
     vcx = tomllib.loads(verifier_cx.read_text(encoding="utf-8"))
-    if vcx.get("sandbox_mode") != "read-only" or "READ-ONLY" not in vcx.get("developer_instructions", ""):
-        fail(".codex/agents/engez-verifier.toml: expected sandbox_mode='read-only' and READ-ONLY instructions")
+    if vcx.get("name") != "engez-verifier" or not vcx.get("description"):
+        fail(".codex/agents/engez-verifier.toml: must declare top-level name='engez-verifier' and description")
+    if vcx.get("sandbox_mode") != "read-only" or vcx.get("developer_instructions", "").strip() != vbody_ref.strip():
+        fail(".codex/agents/engez-verifier.toml: expected sandbox_mode='read-only' and exact verifier body parity")
 
 # Scan all repo files (excluding .git, .superpowers, and tests/validate.sh) for blitzer leaks
 for f in root.rglob("*"):
@@ -353,6 +365,8 @@ else:
                 fail(f"scripts/install.sh: missing installed file in $HOME/{expected_rel}")
             elif dest_file.read_bytes() != (root / src_rel).read_bytes():
                 fail(f"scripts/install.sh: $HOME/{expected_rel} content does not match {src_rel}")
+            elif expected_rel.endswith(".sh") and not (dest_file.stat().st_mode & 0o111):
+                fail(f"scripts/install.sh: $HOME/{expected_rel} is missing executable bit")
 
     # Test 4: --copilot valid workspace + invalid empty/flag arguments
     with tempfile.TemporaryDirectory() as tmp_ws:
@@ -532,6 +546,44 @@ else:
         r_rs = subprocess.run(["bash", str(recon_script), str(fr)], capture_output=True, text=True)
         if r_rs.returncode != 0 or "cargo test" not in r_rs.stdout or "cargo clippy" not in r_rs.stdout:
             fail(f"recon-stack.sh Rust output invalid:\n{r_rs.stdout}")
+
+    # Fixture D: >64KB dirty git repo SIGPIPE test + Bun/Vitest + false-positive devDependencies + monorepo subdir
+    with tempfile.TemporaryDirectory() as fx_dirty:
+        fd = pathlib.Path(fx_dirty)
+        subprocess.run(["git", "init", "-q"], cwd=fd, check=True)
+        subprocess.run(["git", "commit", "--allow-empty", "-q", "-m", "init"], cwd=fd, check=True)
+        # Create 2500 untracked files with long names (>120KB git status output) to trigger head -n 20 SIGPIPE
+        for idx in range(2500):
+            (fd / f"untracked_long_filename_item_for_sigpipe_overflow_{idx:04d}.txt").write_text("x", encoding="utf-8")
+        (fd / "bun.lock").write_text("", encoding="utf-8")
+        (fd / "package.json").write_text(
+            json.dumps({
+                "name": "bun-vitest-monorepo",
+                "scripts": {"test": "vitest run"},
+                "devDependencies": {"lint": "1.0.0", "typecheck": "1.0.0"},
+            }),
+            encoding="utf-8",
+        )
+        r_dirty = subprocess.run(["bash", str(recon_script), str(fd)], capture_output=True, text=True)
+        if r_dirty.returncode != 0 or "RECENT_COMMITS:" not in r_dirty.stdout:
+            fail(f"recon-stack.sh crashed on >64KB dirty git repo (rc={r_dirty.returncode}):\n{r_dirty.stdout}\n{r_dirty.stderr}")
+        if "bun run test" not in r_dirty.stdout or "bunx vitest run <file>" not in r_dirty.stdout:
+            fail(f"recon-stack.sh Bun+Vitest mismatch:\n{r_dirty.stdout}")
+        if "bun run lint" in r_dirty.stdout or "bun run typecheck" in r_dirty.stdout:
+            fail(f"recon-stack.sh false-positived on devDependencies keys:\n{r_dirty.stdout}")
+
+    # Fixture E: Monorepo subpackage inheriting root pnpm-lock.yaml
+    with tempfile.TemporaryDirectory() as fx_mono:
+        fm_dir = pathlib.Path(fx_mono)
+        subprocess.run(["git", "init", "-q"], cwd=fm_dir, check=True)
+        (fm_dir / "pnpm-lock.yaml").write_text("lockfileVersion: '9.0'\n", encoding="utf-8")
+        sub = fm_dir / "apps/web"
+        sub.mkdir(parents=True)
+        (sub / "tsconfig.json").write_text("{}\n", encoding="utf-8")
+        (sub / "package.json").write_text(json.dumps({"name": "web", "scripts": {"test": "vitest run"}}), encoding="utf-8")
+        r_mono = subprocess.run(["bash", str(recon_script), str(sub)], capture_output=True, text=True)
+        if r_mono.returncode != 0 or "PM: pnpm" not in r_mono.stdout or "pnpm exec tsc --noEmit" not in r_mono.stdout:
+            fail(f"recon-stack.sh monorepo subdir output invalid:\n{r_mono.stdout}")
 
 if errors:
     print("VALIDATION FAILED:", file=sys.stderr)
