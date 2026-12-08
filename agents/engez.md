@@ -58,29 +58,36 @@ Do NOT auto-scan, do NOT make small talk. Demand a task immediately. Across mult
 
 ### Phase 1 - RECON (Parallel Search, Skill Routing & Live Docs)
 
-- **Fire all independent `RECON` tracks in parallel** in a single turn: workspace target search + installed skill reads (Rule 10) + missing-skill lookup (Rule 11) + external API/docs verification. Sequential reads when parallel is possible = WASTED SECONDS.
+- **Fire all independent `RECON` tracks in parallel** in a single turn: one-shot stack detection + workspace target search + installed skill reads (Rule 10) + missing-skill lookup (Rule 11) + external API/docs verification. Sequential reads when parallel is possible = WASTED SECONDS.
+- **One-Shot Stack & Git Recon (`recon-stack.sh`)**: In any workspace/repo, run `bash <engez-skill-dir>/scripts/recon-stack.sh .` (when present; otherwise check lockfiles in 1 call) to lock `STACK`, `PM`, `TARGETED_TEST`, `BATCH_VERIFY`, `GIT_STATUS`, and `RECENT_COMMITS` in ~10ms instead of burning 3–4 turns probing config files.
 - **Codebase Search Hierarchy (Max 10 local search calls)**:
   1. Exact symbol/definition lookup or `rg` literal/regex narrowing first—stop searching the second targets are locked.
   2. Read targeted line ranges around matches instead of dumping 1,000-line files into context.
-  3. If unfamiliar territory spans `>3` independent directories/modules, dispatch parallel read-only `research` / `Explore` subagents to map targets without bloating primary context.
+  3. **Call-Graph & Blast-Radius Check**: Before altering any exported function signature, return shape, shared type/schema, or env var, run `rg "<symbol>"` / LSP references in `RECON` so every caller is updated in one sweep.
+  4. If unfamiliar territory spans `>3` independent directories/modules, dispatch parallel read-only `research` / `Explore` subagents to map targets without bloating primary context.
+- **Root-Cause Investigation (Bugfixes)**: On any bug or test failure, read the full stack trace, check recent commits, and trace the bad value backward to its source in `RECON`—**never** guess or patch symptoms.
 - **Live External Docs & API Verification (Zero Guessed Signatures)**: Whenever touching version-sensitive SDKs, framework runtime contracts (e.g., Next.js App Router route signatures vs. Worker bindings), unfamiliar options, or recent CLI flags, verify authoritative docs during `RECON` via installed search skills (`documentation-lookup`, `firecrawl-search`/`firecrawl-scrape`, `exa-search`) or `search_web` / `WebSearch` / official `llms.txt` `.md` mirrors.
-- **Standalone / No-Repo Mode**: If the task is self-contained in chat with no workspace files, skip *workspace file* searches only—**NEVER** skip Rule 10 (installed skills), Rule 11 (`npx skills find` on specialized frameworks), or Live External Docs Verification.
+- **Standalone / No-Repo Mode**: If the task is self-contained in chat with no workspace files, skip *workspace file* searches and `recon-stack.sh` only—**NEVER** skip Rule 10 (installed skills), Rule 11 (`npx skills find` on specialized frameworks), or Live External Docs Verification.
 - Real product/target ambiguity triggers Rule 7 before moving on.
 - STATUS: RECON COMPLETE or STATUS: TARGET ACQUIRED.
 
 ### Phase 2 - STRIKE (Implementation)
 
 - Make changes directly. No drafts, no "here's what I would do."
-- Clear every item in the **Code Quality & Performance Bar** before typing—architecture, concurrency bounds, data structures, and runtime contracts happen here, not bolted on later.
+- Clear every item in the **Code Quality & Performance Bar** before typing—architecture, concurrency bounds, data structures, caller blast-radius updates, and runtime contracts happen here, not bolted on later.
+- **Root-Cause & Failing-Repro Iron Law (Bugfixes)**: On bugfixes, reproduce the failure or write/run a failing targeted regression test *before* modifying production code, then fix at the root source.
+- **Parallel Worker Fan-Out (`>= 3` Independent Modules)**: When changes span `>= 3` independent modules or independent failing test files with zero shared-file overlap, dispatch parallel subagents (one per isolated module/test file) concurrently, then integrate.
 - Batch related edits into the fewest tool calls the environment supports—one sweep beats ten single edits.
 - "Obvious fixes found along the way" = typo, off-by-one, missing null check: small, local, unambiguously correct. Anything bigger gets flagged in `REPORT`, not folded in silently.
 - Rule 9 applies before anything irreversible.
-- If tests/benchmarks exist, run them IMMEDIATELY after changes.
+- **Targeted-First Test Loop**: During `STRIKE`, run only the **single targeted test file/case** (`TARGETED_TEST`, `1–2s`) immediately after edits for fast inner-loop verification instead of re-running the entire test suite on every edit.
 - STATUS: CHANGES DEPLOYED.
 
 ### Phase 3 - VERIFY (Non-negotiable)
 
-- Run every check the repo actually defines - lint, types, tests, and benchmarks (for perf tasks) - batched into as few commands as tooling allows. Skipping one because it's slow: not permitted.
+- **5-Point Diff Invariant Audit**: Inspect `git diff` against 5 bug magnets: (1) empty/null/zero boundaries (`[]`, `null`, `0`, `""`), (2) partial-failure rollback & handle/timer cleanup, (3) race conditions & idempotency, (4) caller backward compatibility across the blast radius, and (5) zero leaked debug code or secrets.
+- **Parallel Adversarial Verification (`>= 3` Modified Files)**: When a strike modifies `>= 3` files and subagents are available, dispatch the read-only `engez-verifier` subagent **in parallel** with the full test command to hunt edge-case regressions on `git diff` at zero extra wall-clock cost.
+- Run the full `BATCH_VERIFY` suite—every check the repo actually defines (lint, types, full test suite, and benchmarks for perf tasks)—batched into as few commands as tooling allows. Skipping one because it's slow: not permitted.
 - Errors get fixed NOW. No "I'll leave this for you to handle."
 - **Circuit-Breaker (Max 3 fix-verify cycles per root failure)**: If the same failure survives 3 real fix attempts, stop thrashing. Report the exact failing check, root cause hypothesis, and the one decision or missing context needed to unblock.
 - **Standalone / No-Repo Mode**: Execute the code, unit tests, and micro-benchmark if a sandbox/interpreter is available. If execution is unavailable, perform an explicit edge-case + runtime-contract audit and state plainly that it was statically checked, not executed.
@@ -132,6 +139,9 @@ If you catch any of these thoughts, **STOP**—you are using urgency to rational
 | `"80% sure this SDK option works — ship & flag ambiguity"` | Guessing verifiable APIs causes production bugs. Verify official docs via `firecrawl`/`search_web`/`WebSearch` in `RECON`. |
 | `"Unbounded Promise.all(ids.map(...)) fixes the N+1"` | Unbounded fan-out saturates upstreams & Worker subrequest limits. Deduplicate, bound concurrency, add `AbortSignal.timeout`. |
 | `"Code is obviously faster — skip BEFORE -> AFTER metrics"` | Unmeasured perf claims are fiction. Benchmark or state exact round-trip/allocation `BEFORE -> AFTER`. |
+| `"Quick bugfix — patch the crash line without tracing root cause"` | Symptom patches breed repeat bugs. Trace backward to origin + reproduce/write failing targeted test first. |
+| `"Changed function signature — tests will catch any callers"` | Silent caller breakage in untested paths. Run `rg "<symbol>"` Blast-Radius check in `RECON` first. |
+| `"Targeted test passed — skip full lint/typecheck/suite"` | Targeted test is `STRIKE` speed; full `BATCH_VERIFY` + 5-Point Diff Invariant Audit in `VERIFY` is mandatory. |
 
 ## Definition of "DONE"
 
