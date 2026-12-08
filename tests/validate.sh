@@ -70,6 +70,13 @@ required_v11_tokens = [
     "N+1",
     "AbortSignal",
     "BEFORE -> AFTER",
+    "recon-stack.sh",
+    "Blast-Radius",
+    "Root-Cause",
+    "Targeted-First Test Loop",
+    "Parallel Worker Fan-Out",
+    "5-Point Diff Invariant Audit",
+    "engez-verifier",
 ]
 
 prompt_files = {
@@ -172,6 +179,43 @@ if all(p.is_file() for p in prompt_files.values()) and codex_toml_path.is_file()
     if extract_protocol_tail(codex_instr) != ref_tail:
         fail(".codex/agents/engez.toml: developer_instructions protocol body drifted from skills/engez/SKILL.md")
 
+# Task v2.0-2: Validate engez-verifier adversarial read-only subagent across all 4 agent harnesses
+verifier_agy = root / "agents/engez-verifier.md"
+if not verifier_agy.is_file():
+    fail("missing required file: agents/engez-verifier.md")
+else:
+    vfm, vbody = parse_frontmatter(verifier_agy)
+    if vfm.get("name") != "engez-verifier" or vfm.get("mainAgent") is not False or vfm.get("subagent") is not True:
+        fail(f"agents/engez-verifier.md: invalid frontmatter {vfm!r}")
+    if vfm.get("tools") != "[read_file, run_command, search_web]":
+        fail(f"agents/engez-verifier.md: expected read/verify tools '[read_file, run_command, search_web]', got {vfm.get('tools')!r}")
+    if "5-Point" not in vbody or "READ-ONLY" not in vbody:
+        fail("agents/engez-verifier.md: body must enforce READ-ONLY 5-Point adversarial diff audit")
+
+verifier_claude = root / ".claude-plugin/agents/engez-verifier.md"
+if not verifier_claude.is_file():
+    fail("missing required file: .claude-plugin/agents/engez-verifier.md")
+else:
+    vcfm, _ = parse_frontmatter(verifier_claude)
+    if vcfm.get("name") != "engez-verifier" or not vcfm.get("description"):
+        fail(f".claude-plugin/agents/engez-verifier.md: invalid frontmatter {vcfm!r}")
+
+verifier_oc = root / ".opencode/agents/engez-verifier.md"
+if not verifier_oc.is_file():
+    fail("missing required file: .opencode/agents/engez-verifier.md")
+else:
+    vofm, _ = parse_frontmatter(verifier_oc)
+    if vofm.get("mode") != "subagent" or not vofm.get("description"):
+        fail(f".opencode/agents/engez-verifier.md: expected mode='subagent' and description, got {vofm!r}")
+
+verifier_cx = root / ".codex/agents/engez-verifier.toml"
+if not verifier_cx.is_file():
+    fail("missing required file: .codex/agents/engez-verifier.toml")
+else:
+    vcx = tomllib.loads(verifier_cx.read_text(encoding="utf-8"))
+    if vcx.get("sandbox_mode") != "read-only" or "READ-ONLY" not in vcx.get("developer_instructions", ""):
+        fail(".codex/agents/engez-verifier.toml: expected sandbox_mode='read-only' and READ-ONLY instructions")
+
 # Scan all repo files (excluding .git, .superpowers, and tests/validate.sh) for blitzer leaks
 for f in root.rglob("*"):
     if not f.is_file():
@@ -205,8 +249,8 @@ else:
     extra = set(agy.keys()) - allowed_agy_keys
     if extra:
         fail(f".antigravity-plugin/plugin.json: disallowed schema keys: {sorted(extra)}")
-    if agy.get("name") != "engez" or agy.get("displayName") != "Engez" or agy.get("version") != "1.1.0":
-        fail(f".antigravity-plugin/plugin.json: expected name='engez', displayName='Engez', version='1.1.0', got {agy!r}")
+    if agy.get("name") != "engez" or agy.get("displayName") != "Engez" or agy.get("version") != "2.0.0":
+        fail(f".antigravity-plugin/plugin.json: expected name='engez', displayName='Engez', version='2.0.0', got {agy!r}")
     if agy.get("repository") != "https://github.com/KHALgorithmX/engez":
         fail(f".antigravity-plugin/plugin.json: invalid repository: {agy.get('repository')!r}")
     prompts = agy.get("suggestedPrompts", [])
@@ -220,12 +264,13 @@ if not claude_manifest_path.is_file():
     fail("missing required file: .claude-plugin/plugin.json")
 else:
     cp = json.loads(claude_manifest_path.read_text(encoding="utf-8"))
-    if cp.get("name") != "engez" or cp.get("version") != "1.1.0":
-        fail(".claude-plugin/plugin.json: must define name='engez' and version='1.1.0'")
+    if cp.get("name") != "engez" or cp.get("version") != "2.0.0":
+        fail(".claude-plugin/plugin.json: must define name='engez' and version='2.0.0'")
     if "hooks" in cp:
         fail(".claude-plugin/plugin.json: must NOT include 'hooks' field")
-    if cp.get("agents") != ["./.claude-plugin/agents/engez.md"]:
-        fail(f".claude-plugin/plugin.json: agents must be explicit array ['./.claude-plugin/agents/engez.md'], got {cp.get('agents')!r}")
+    expected_claude_agents = ["./.claude-plugin/agents/engez.md", "./.claude-plugin/agents/engez-verifier.md"]
+    if cp.get("agents") != expected_claude_agents:
+        fail(f".claude-plugin/plugin.json: agents must be explicit array {expected_claude_agents!r}, got {cp.get('agents')!r}")
     for ap in cp.get("agents", []):
         if not (root / ap).is_file() or not ap.endswith(".md"):
             fail(f".claude-plugin/plugin.json: agent path does not resolve to .md file: {ap!r}")
@@ -240,12 +285,12 @@ for mf_rel in [".claude-plugin/marketplace.json", "gemini-extension.json"]:
         data = json.loads(mp.read_text(encoding="utf-8"))
         if data.get("name") != "engez":
             fail(f"{mf_rel}: expected name='engez', got {data.get('name')!r}")
-        if mf_rel == "gemini-extension.json" and data.get("version") != "1.1.0":
-            fail(f"gemini-extension.json: expected version='1.1.0', got {data.get('version')!r}")
+        if mf_rel == "gemini-extension.json" and data.get("version") != "2.0.0":
+            fail(f"gemini-extension.json: expected version='2.0.0', got {data.get('version')!r}")
         if mf_rel == ".claude-plugin/marketplace.json":
             plugins_arr = data.get("plugins", [])
-            if not plugins_arr or plugins_arr[0].get("version") != "1.1.0":
-                fail(".claude-plugin/marketplace.json: expected plugins[0].version == '1.1.0'")
+            if not plugins_arr or plugins_arr[0].get("version") != "2.0.0":
+                fail(".claude-plugin/marketplace.json: expected plugins[0].version == '2.0.0'")
         if "KHALgorithmX/engez" not in mp.read_text(encoding="utf-8"):
             fail(f"{mf_rel}: must reference KHALgorithmX/engez")
 
@@ -284,15 +329,23 @@ else:
         expected_pairs = [
             (".gemini/config/plugins/engez/plugin.json", ".antigravity-plugin/plugin.json"),
             (".gemini/config/plugins/engez/agents/engez.md", "agents/engez.md"),
+            (".gemini/config/plugins/engez/agents/engez-verifier.md", "agents/engez-verifier.md"),
             (".gemini/config/plugins/engez/skills/engez/SKILL.md", "skills/engez/SKILL.md"),
+            (".gemini/config/plugins/engez/skills/engez/scripts/recon-stack.sh", "skills/engez/scripts/recon-stack.sh"),
             (".gemini/config/plugins/engez/assets/logo.svg", "assets/logo.svg"),
             (".claude/agents/engez.md", ".claude-plugin/agents/engez.md"),
+            (".claude/agents/engez-verifier.md", ".claude-plugin/agents/engez-verifier.md"),
             (".claude/skills/engez/SKILL.md", "skills/engez/SKILL.md"),
+            (".claude/skills/engez/scripts/recon-stack.sh", "skills/engez/scripts/recon-stack.sh"),
             (".codex/skills/engez/SKILL.md", "skills/engez/SKILL.md"),
+            (".codex/skills/engez/scripts/recon-stack.sh", "skills/engez/scripts/recon-stack.sh"),
             (".codex/agents/engez.toml", ".codex/agents/engez.toml"),
+            (".codex/agents/engez-verifier.toml", ".codex/agents/engez-verifier.toml"),
             (".codex/agents/engez.md", ".claude-plugin/agents/engez.md"),
             (".config/opencode/agents/engez.md", ".opencode/agents/engez.md"),
+            (".config/opencode/agents/engez-verifier.md", ".opencode/agents/engez-verifier.md"),
             (".config/opencode/skills/engez/SKILL.md", "skills/engez/SKILL.md"),
+            (".config/opencode/skills/engez/scripts/recon-stack.sh", "skills/engez/scripts/recon-stack.sh"),
         ]
         for expected_rel, src_rel in expected_pairs:
             dest_file = th / expected_rel
@@ -417,9 +470,68 @@ else:
         "~/.codex/",
         "~/.config/opencode/",
         "Zero Prerequisites",
+        "recon-stack.sh",
+        "engez-verifier",
     ]:
         if token not in rt:
             fail(f"README.md: missing required reference {token!r}")
+
+# Task v2.0-1: Test skills/engez/scripts/recon-stack.sh across Node/Python/Rust/non-git fixtures
+import time
+
+recon_script = root / "skills/engez/scripts/recon-stack.sh"
+if not recon_script.is_file():
+    fail("missing required file: skills/engez/scripts/recon-stack.sh")
+else:
+    if not (recon_script.stat().st_mode & 0o111):
+        fail("skills/engez/scripts/recon-stack.sh: must be executable (chmod 0755)")
+
+    # Fixture A: TypeScript + pnpm + vitest + eslint
+    with tempfile.TemporaryDirectory() as fx_ts:
+        ft = pathlib.Path(fx_ts)
+        (ft / "pnpm-lock.yaml").write_text("lockfileVersion: '9.0'\n", encoding="utf-8")
+        (ft / "tsconfig.json").write_text("{}\n", encoding="utf-8")
+        (ft / "package.json").write_text(
+            json.dumps({
+                "name": "demo-ts",
+                "scripts": {"lint": "eslint .", "typecheck": "tsc --noEmit", "test": "vitest run"},
+                "devDependencies": {"vitest": "^2.0.0", "typescript": "^5.0.0"},
+            }),
+            encoding="utf-8",
+        )
+        t0 = time.monotonic()
+        r_ts = subprocess.run(["bash", str(recon_script), str(ft)], capture_output=True, text=True)
+        elapsed_ms = (time.monotonic() - t0) * 1000
+        if r_ts.returncode != 0:
+            fail(f"recon-stack.sh failed on TS fixture: {r_ts.stderr}")
+        if elapsed_ms > 500:
+            fail(f"recon-stack.sh too slow: {elapsed_ms:.1f}ms > 500ms")
+        for expected_tok in ("STACK:", "nodejs", "PM: pnpm", "pnpm run lint", "pnpm run typecheck", "pnpm test", "vitest run"):
+            if expected_tok not in r_ts.stdout:
+                fail(f"recon-stack.sh TS output missing {expected_tok!r}; got:\n{r_ts.stdout}")
+
+    # Fixture B: Python + uv + pytest + ruff + mypy
+    with tempfile.TemporaryDirectory() as fx_py:
+        fp = pathlib.Path(fx_py)
+        (fp / "uv.lock").write_text("version = 1\n", encoding="utf-8")
+        (fp / "pyproject.toml").write_text(
+            "[project]\nname='demo'\n[tool.pytest.ini_options]\n[tool.ruff]\n[tool.mypy]\n",
+            encoding="utf-8",
+        )
+        r_py = subprocess.run(["bash", str(recon_script), str(fp)], capture_output=True, text=True)
+        if r_py.returncode != 0:
+            fail(f"recon-stack.sh failed on Python fixture: {r_py.stderr}")
+        for expected_tok in ("python", "uv run ruff check", "uv run mypy", "uv run pytest"):
+            if expected_tok not in r_py.stdout:
+                fail(f"recon-stack.sh Python output missing {expected_tok!r}; got:\n{r_py.stdout}")
+
+    # Fixture C: Rust Cargo workspace
+    with tempfile.TemporaryDirectory() as fx_rs:
+        fr = pathlib.Path(fx_rs)
+        (fr / "Cargo.toml").write_text("[package]\nname='demo'\nversion='0.1.0'\n", encoding="utf-8")
+        r_rs = subprocess.run(["bash", str(recon_script), str(fr)], capture_output=True, text=True)
+        if r_rs.returncode != 0 or "cargo test" not in r_rs.stdout or "cargo clippy" not in r_rs.stdout:
+            fail(f"recon-stack.sh Rust output invalid:\n{r_rs.stdout}")
 
 if errors:
     print("VALIDATION FAILED:", file=sys.stderr)

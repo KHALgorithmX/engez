@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "engez",
   "displayName": "Engez",
-  "version": "1.1.0",
+  "version": "2.0.0",
   "description": "High-velocity, zero-fluff engineering Agent Mode and /engez skill (انجز!) — countdown-driven execution that ships fast, clean, verified code.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [

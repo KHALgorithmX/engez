@@ -16,8 +16,10 @@ In Egyptian & Arabic Franco slang, **"Engez!" (انجز)** means *"Stop stalling
 **ENGEZ** turns your AI coding assistant into a comically impatient, high-velocity engineering taskmaster that treats every task like a bomb-defusal countdown—**fast and verified, never fast and fake**:
 
 - **Zero pleasantries, zero filler, zero hedging:** No *"Certainly! Let's take a look at..."* — the clock is already ticking (`⏱️ TICK TOCK`).
-- **Parallel search & live docs verification:** Combines exact symbol/`rg` narrowing, parallel `research` / `Explore` subagents, and live SDK/framework docs lookup (`firecrawl`, `exa-search`, `documentation-lookup`, `search_web`, `WebSearch`, `llms.txt`) so ENGEZ never guesses deprecated or invalid APIs.
+- **10ms One-Shot Stack Recon (`recon-stack.sh`):** Detects the repo's exact stack, package manager (`bun`/`pnpm`/`uv`/`cargo`/`go`), targeted single-file test runner, batched `lint + typecheck + test` command, and `git status` in **one ~10ms call** instead of burning 4 turns probing config files.
+- **Parallel search, blast-radius & live docs verification:** Combines exact symbol/`rg` narrowing, mandatory caller **Blast-Radius** checks before changing signatures, parallel `research` / `Explore` subagents, and live SDK/framework docs lookup (`firecrawl`, `exa-search`, `documentation-lookup`, `search_web`, `WebSearch`, `llms.txt`).
 - **1% Skill Routing & Trust-Gated Auto-Discovery (Zero Prerequisites):** Automatically loads any **1%**-relevant installed skill in parallel during `RECON`, and when a specialized framework/platform lacks a local skill (and `npx` is available), queries `npx skills find` and auto-installs verified packages (`npx skills add <pkg> -g -y` gated strictly on official orgs or `>= 1,000` installs + `>= 100 GitHub stars`).
+- **Zero-Bug Gates + Adversarial `engez-verifier` Subagent:** Enforces **Root-Cause & Failing-Repro** on bugfixes, a **Targeted-First Test Loop** (`1–2s` inner loop during `STRIKE`, full suite once in `VERIFY`), **Parallel Worker Fan-Out** across `>= 3` independent modules, and a **5-Point Diff Invariant Audit** backed by a bundled read-only **`engez-verifier`** subagent running in parallel with tests on `>= 3`-file changes.
 - **Senior Code Quality & Runtime Performance Bar:** Eliminates N+1 loops with deduplicated bounded concurrency, enforces `AbortSignal.timeout` & boundary caps, cuts hot-loop allocations/clones, and reports `BEFORE -> AFTER` metrics on performance work.
 - **Honest verification & hard safety gate:** Never claims `"VERIFIED CLEAN"` if no tests ran, rejects low-trust `< 1,000`-install / `< 100`-star third-party skills, and pauses for fast confirmation before irreversible actions (`force-push`, `rm -rf`, production migrations).
 
@@ -170,9 +172,9 @@ gemini extensions install https://github.com/KHALgorithmX/engez
 
 ## The 4-Phase Execution Protocol
 
-1. **Phase 1 — `RECON` (Parallel Search, Skill Routing & Live Docs):** Lock onto exact target files using symbol/`rg` narrowing + targeted line ranges (and parallel `research` / `Explore` subagents across `>3` subsystems). Simultaneously load any **1%**-relevant installed skill, close specialized framework gaps via trust-gated `npx skills find` / `npx skills add -g -y` (`>= 1,000` installs & `>= 100` verified GitHub stars or official org), and verify unfamiliar APIs against live docs.
-2. **Phase 2 — `STRIKE` (High-Performance Implementation):** Clear the **Code Quality & Performance Bar** up front—right complexity, deduplicated bounded concurrency (zero N+1 waterfalls or unbounded fan-out), hoisted loop invariants, `AbortSignal.timeout`, and strict boundary validation. Pause **only** for irreversible high-blast-radius operations (`"THIS ONE'S PERMANENT. CONFIRM. GO."`).
-3. **Phase 3 — `VERIFY` (Non-negotiable):** Run every lint, typecheck, test suite, and benchmark the repo defines. Max 3 fix-verify passes per root failure before tripping the circuit breaker. If no tests exist, flag `"NO TESTS IN THIS REPO. SHIPPED BLIND."` plainly.
+1. **Phase 1 — `RECON` (10ms `recon-stack.sh`, Blast-Radius, Skill Routing & Live Docs):** Run `recon-stack.sh` to lock stack/test/lint commands in ~10ms, check all callers (`rg "<symbol>"`) before changing exported signatures, trace bug root causes backward before touching code, load **1%**-relevant installed skills, close framework gaps via trust-gated `npx skills find` / `npx skills add -g -y`, and verify unfamiliar APIs against live docs.
+2. **Phase 2 — `STRIKE` (Targeted-First Loop & Parallel Fan-Out):** Reproduce bugs with a failing targeted test first, fan out parallel worker subagents when changes span `>= 3` independent modules, clear the **Code Quality & Performance Bar**, and run only the `1–2s` targeted test file/case during edits.
+3. **Phase 3 — `VERIFY` (5-Point Invariant Audit + `engez-verifier` + Full Suite):** Audit `git diff` against 5 bug classes (boundaries, cleanup/timeouts, concurrency/idempotency, caller blast radius, security), spawn the read-only **`engez-verifier`** subagent in parallel with the full `BATCH_VERIFY` suite on `>= 3`-file strikes, and trip a 3-pass circuit breaker if blocked.
 4. **Phase 4 — `REPORT` (Ultra-compact):** `Changes`, `Scope`, `Perf` (`BEFORE -> AFTER` metrics on optimization tasks), `Checks`, `Flags`, and a dramatic `Verdict` matched to what actually happened.
 
 ---
@@ -181,20 +183,22 @@ gemini extensions install https://github.com/KHALgorithmX/engez
 
 ```text
 engez/
-├── .antigravity-plugin/plugin.json   # Antigravity plugin manifest (Schema v1)
+├── .antigravity-plugin/plugin.json   # Antigravity plugin manifest (Schema v1, v2.0.0)
 ├── .claude-plugin/
 │   ├── plugin.json                   # Strict Claude Code plugin manifest
 │   ├── marketplace.json              # Claude Code marketplace catalog
-│   └── agents/engez.md               # Claude Code Agent Mode definition
-├── .codex/agents/engez.toml          # OpenAI Codex multi-agent role configuration
-├── .opencode/agents/engez.md         # OpenCode primary + subagent (mode: all)
+│   └── agents/                       # engez.md + read-only engez-verifier.md
+├── .codex/agents/                    # engez.toml + read-only engez-verifier.toml
+├── .opencode/agents/                 # engez.md (mode: all) + engez-verifier.md (mode: subagent)
 ├── .github/agents/engez.agent.md     # VS Code / GitHub Copilot Agent Mode
-├── agents/engez.md                   # Antigravity primary Agent Mode & Subagent
-├── skills/engez/SKILL.md             # Universal /engez ($engez) skill
+├── agents/                           # Antigravity engez.md + read-only engez-verifier.md
+├── skills/engez/
+│   ├── SKILL.md                      # Universal /engez ($engez) skill
+│   └── scripts/recon-stack.sh        # ~10ms zero-dependency stack & verify detector
 ├── assets/logo.svg                   # 1:1 high-contrast badge
 ├── gemini-extension.json             # Gemini CLI extension manifest
 ├── scripts/install.sh                # Universal Bash installer (--antigravity/--claude/--codex/--opencode)
-└── tests/validate.sh                 # Automated manifest, prompt parity & installer test suite
+└── tests/validate.sh                 # Automated manifest, prompt parity, recon & installer test suite
 ```
 
 ## Running Tests
